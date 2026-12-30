@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Interactive Sound Installation - MVP</title>
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --panel: #171a21;
+      --border: #2a2f3a;
+      --text: #e6e9ef;
+      --muted: #8b94a5;
+      --accent: #4f9cf9;
+      --recording: #ef4444;
+      --playing: #22c55e;
+      --cooldown: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+      background: #262b36;
+      color: var(--muted);
+    }
+
+    .badge.listening { background: rgba(79, 156, 249, 0.18); color: var(--accent); }
+    .badge.recording { background: rgba(239, 68, 68, 0.22); color: var(--recording); }
+    .badge.playing   { background: rgba(34, 197, 94, 0.2);  color: var(--playing); }
+    .badge.cooldown  { background: rgba(245, 158, 11, 0.2); color: var(--cooldown); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #08111e;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary.active {
+      background: #374151;
+      color: var(--text);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Live input level meter with threshold markers */
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .meter-track {
+      position: relative;
+      height: 22px;
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #22c55e, #ef4444);
+      transition: width 0.04s linear;
+    }
+
+    .marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      pointer-events: none;
+    }
+
+    .marker.start { background: var(--recording); }
+    .marker.stop  { background: var(--cooldown); }
+
+    .meter-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Control sliders */
+    .control-group {
+      margin-bottom: 14px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+    }
+
+    .control-label span:last-child {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .log-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 110px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header & Main Control -->
+    <div class="card">
+      <div class="header" style="margin-bottom: 14px;">
+        <h1>Sound Installation MVP</h1>
+        <span id="stateBadge" class="badge">IDLE</span>
+      </div>
+      <button id="toggleBtn" class="btn-primary">Start Installation</button>
+      <div class="meta-row">
+        <span id="tracksStatus">Tracks: Not loaded</span>
+        <span id="wakeStatus">Wake Lock: Off</span>
+      </div>
+    </div>
+
+    <!-- Live Microphone Meter -->
+    <div class="card">
+      <div class="meter-header">
+        <span>Input Level (VAD)</span>
+        <span id="levelValue">0 / 100</span>
+      </div>
+      <div class="meter-track">
+        <div id="meterFill" class="meter-fill"></div>
+        <div id="stopMarker" class="marker stop" style="left: 12%;"></div>
+        <div id="startMarker" class="marker start" style="left: 25%;"></div>
+      </div>
+      <div class="meter-legend">
+        <span style="color: var(--cooldown);">Yellow: Stop Threshold</span>
+        <span style="color: var(--recording);">Red: Start Threshold</span>
+      </div>
+    </div>
+
+    <!-- Tuning Controls -->
+    <div class="card">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Start Trigger Threshold</span>
+          <span id="startThreshVal">25</span>
+        </div>
+        <input id="startThresh" type="range" min="5" max="90" value="25" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Stop Silence Threshold</span>
+          <span id="stopThreshVal">12</span>
+        </div>
+        <input id="stopThresh" type="range" min="2" max="80" value="12" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Voice Mix Volume</span>
+          <span id="voiceVolVal">100%</span>
+        </div>
+        <input id="voiceVol" type="range" min="0" max="200" value="100" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Background Music Volume</span>
+          <span id="musicVolVal">75%</span>
+        </div>
+        <input id="musicVol" type="range" min="0" max="150" value="75" />
+      </div>
+    </div>
+
+    <!-- Runtime Event Log -->
+    <div class="card">
+      <div class="meter-header" style="margin-bottom: 6px;">
+        <span>Activity Log</span>
+        <span id="lastTrackInfo">Last Track: -</span>
+      </div>
+      <div id="logBox" class="log-box">Ready. Tap "Start Installation" to begin.</div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       Configuration
+       Replace or add audio file paths here once final assets are delivered.
+       ========================================================================= */
+    const CONFIG = {
+      audioFiles: [
+        './audio/1.mp3',
+        './audio/2.mp3',
+        './audio/3.mp3'
+      ],
+      minRecordMs: 1000,      // Discard accidental sounds shorter than 1.0s
+      maxRecordMs: 10000,     // Force stop recording at 10.0s
+      silenceStopMs: 1500,    // Stop recording after 1.5s below stop threshold
+      musicIntroSec: 1.5,     // Background music fade-in before voice enters
+      musicTailSec: 2.0,      // Background music fade-out after voice ends
+      cooldownMs: 2000,       // Wait 2.0s after playback to prevent self-triggering
+      voiceHighpassHz: 150,   // Remove low-end rumble and room hum
+      voiceLowpassHz: 4000    // Soften harsh sibilance to blend into music
+    };
+
+    /* =========================================================================
+       Application State
+       ========================================================================= */
+    let appState = 'IDLE'; // IDLE | LISTENING | RECORDING | MIXING | PLAYING | COOLDOWN
+    let audioCtx = null;
+    let mediaStream = null;
+    let analyser = null;
+    let timeData = null;
+    let rafId = null;
+
+    let loadedTracks = []; // Array of { name: string, buffer: AudioBuffer }
+    let lastTrackIndex = -1;
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordingStartTime = 0;
+    let silenceStartTime = null;
+    let activeSpeechMs = 0;
+    let stoppedBySilence = false;
+
+    let activeSources = [];
+    let playbackTimer = null;
+    let cooldownTimer = null;
+    let wakeLock = null;
+
+    /* =========================================================================
+       DOM Elements
+       ========================================================================= */
+    const toggleBtn = document.getElementById('toggleBtn');
+    const stateBadge = document.getElementById('stateBadge');
+    const tracksStatus = document.getElementById('tracksStatus');
+    const wakeStatus = document.getElementById('wakeStatus');
+    const levelValue = document.getElementById('levelValue');
+    const meterFill = document.getElementById('meterFill');
+    const startMarker = document.getElementById('startMarker');
+    const stopMarker = document.getElementById('stopMarker');
+    const logBox = document.getElementById('logBox');
+    const lastTrackInfo = document.getElementById('lastTrackInfo');
+
+    const startThreshSlider = document.getElementById('startThresh');
+    const stopThreshSlider = document.getElementById('stopThresh');
+    const voiceVolSlider = document.getElementById('voiceVol');
+    const musicVolSlider = document.getElementById('musicVol');
+
+    const startThreshVal = document.getElementById('startThreshVal');
+    const stopThreshVal = document.getElementById('stopThreshVal');
+    const voiceVolVal = document.getElementById('voiceVolVal');
+    const musicVolVal = document.getElementById('musicVolVal');
+
+    /* =========================================================================
+       UI Helpers
+       ========================================================================= */
+    function log(message) {
+      const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+      const line = document.createElement('div');
+      line.textContent = `[${time}] ${message}`;
+      logBox.prepend(line);
+      // Keep log concise for long-running sessions
+      while (logBox.children.length > 30) {
+        logBox.removeChild(logBox.lastChild);
+      }
+    }
+
+    function setState(nextState) {
+      appState = nextState;
+      stateBadge.textContent = nextState;
+      stateBadge.className = 'badge ' + nextState.toLowerCase();
+    }
+
+    function syncSliders() {
+      // Ensure stop threshold never exceeds start threshold
+      let startVal = Number(startThreshSlider.value);
+      let stopVal = Number(stopThreshSlider.value);
+      if (stopVal >= startVal) {
+        stopVal = Math.max(2, startVal - 3);
+        stopThreshSlider.value = stopVal;
+      }
+
+      startThreshVal.textContent = startVal;
+      stopThreshVal.textContent = stopVal;
+      startMarker.style.left = `${startVal}%`;
+      stopMarker.style.left = `${stopVal}%`;
+
+      voiceVolVal.textContent = `${voiceVolSlider.value}%`;
+      musicVolVal.textContent = `${musicVolSlider.value}%`;
+    }
+
+    startThreshSlider.addEventListener('input', syncSliders);
+    stopThreshSlider.addEventListener('input', syncSliders);
+    voiceVolSlider.addEventListener('input', syncSliders);
+    musicVolSlider.addEventListener('input', syncSliders);
+    syncSliders();
+
+    /* =========================================================================
+       Screen Wake Lock (Prevents Android from sleeping during exhibition)
+       ========================================================================= */
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) {
+        wakeStatus.textContent = 'Wake Lock: Unsupported';
+        return;
+      }
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeStatus.textContent = 'Wake Lock: Active';
+        wakeLock.addEventListener('release', () => {
+          wakeStatus.textContent = 'Wake Lock: Off';
+        });
+      } catch (err) {
+        wakeStatus.textContent = 'Wake Lock: Denied';
+        log(`Wake Lock warning: ${err.message}`);
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try {
+          await wakeLock.release();
+        } catch (_) {}
+        wakeLock = null;
+      }
+      wakeStatus.textContent = 'Wake Lock: Off';
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && appState !== 'IDLE') {
+        requestWakeLock();
+      }
+    });
+
+    /* =========================================================================
+       Audio Asset Loader
+       ========================================================================= */
+    async function preloadBackgroundTracks() {
+      tracksStatus.textContent = 'Tracks: Loading...';
+      loadedTracks = [];
+
+      const results = await Promise.allSettled(
+        CONFIG.audioFiles.map(async (url) => {
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status} for ${url}`);
+          }
+          const arrayBuffer = await response.arrayBuffer();
+          const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+          return { name: url.split('/').pop(), buffer: audioBuffer };
+        })
+      );
+
+      results.forEach((res) => {
+        if (res.status === 'fulfilled') {
+          loadedTracks.push(res.value);
+        } else {
+          log(`Skipped track: ${res.reason.message}`);
+        }
+      });
+
+      tracksStatus.textContent = `Tracks: ${loadedTracks.length}/${CONFIG.audioFiles.length} ready`;
+
+      if (loadedTracks.length === 0) {
+        throw new Error('No audio files could be loaded from ./audio/.');
+      }
+      log(`Loaded ${loadedTracks.length} background track(s).`);
+    }
+
+    function pickRandomTrack() {
+      if (loadedTracks.length === 1) {
+        lastTrackIndex = 0;
+        return loadedTracks[0];
+      }
+      let nextIndex;
+      do {
+        nextIndex = Math.floor(Math.random() * loadedTracks.length);
+      } while (nextIndex === lastTrackIndex);
+
+      lastTrackIndex = nextIndex;
+      return loadedTracks[nextIndex];
+    }
+
+    /* =========================================================================
+       Start & Stop Lifecycle
+       ========================================================================= */
+    toggleBtn.addEventListener('click', () => {
+      if (appState === 'IDLE') {
+        startInstallation();
+      } else {
+        stopInstallation();
+      }
+    });
+
+    async function startInstallation() {
+      toggleBtn.disabled = true;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioCtx();
+        await audioCtx.resume();
+
+        await preloadBackgroundTracks();
+
+        // Disable autoGainControl so VAD thresholds remain predictable
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: true,
+            autoGainControl: false
+          }
+        });
+
+        const micSource = audioCtx.createMediaStreamSource(mediaStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        timeData = new Float32Array(analyser.fftSize);
+        micSource.connect(analyser);
+
+        await requestWakeLock();
+
+        toggleBtn.textContent = 'Stop Installation';
+        toggleBtn.classList.add('active');
+        setState('LISTENING');
+        log('Listening for voice input...');
+
+        monitorLoop();
+      } catch (err) {
+        log(`Startup error: ${err.message}`);
+        stopInstallation();
+      } finally {
+        toggleBtn.disabled = false;
+      }
+    }
+
+    function stopInstallation() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      clearTimeout(playbackTimer);
+      clearTimeout(cooldownTimer);
+
+      // Stop any active playback sources
+      activeSources.forEach((src) => {
+        try { src.stop(); } catch (_) {}
+      });
+      activeSources = [];
+
+      // Stop active recorder without triggering playback
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.onstop = null;
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      mediaRecorder = null;
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+      }
+
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+
+      releaseWakeLock();
+      meterFill.style.width = '0%';
+      levelValue.textContent = '0 / 100';
+      toggleBtn.textContent = 'Start Installation';
+      toggleBtn.classList.remove('active');
+      setState('IDLE');
+      log('Installation stopped.');
+    }
+
+    /* =========================================================================
+       Voice Activity Detection (VAD) Loop
+       ========================================================================= */
+    function computeInputLevel() {
+      analyser.getFloatTimeDomainData(timeData);
+      let sumSquares = 0;
+      for (let i = 0; i < timeData.length; i++) {
+        sumSquares += timeData[i] * timeData[i];
+      }
+      const rms = Math.sqrt(sumSquares / timeData.length);
+      // Square-root curve maps speech dynamics cleanly onto a 0-100 scale
+      return Math.min(100, Math.round(Math.sqrt(rms) * 120));
+    }
+
+    function monitorLoop() {
+      if (appState === 'IDLE' || !analyser) return;
+
+      const level = computeInputLevel();
+      meterFill.style.width = `${level}%`;
+      levelValue.textContent = `${level} / 100`;
+
+      const startThreshold = Number(startThreshSlider.value);
+      const stopThreshold = Number(stopThreshSlider.value);
+      const now = performance.now();
+
+      if (appState === 'LISTENING') {
+        if (level >= startThreshold) {
+          beginRecording(now);
+        }
+      } else if (appState === 'RECORDING') {
+        const elapsed = now - recordingStartTime;
+
+        if (level < stopThreshold) {
+          if (silenceStartTime === null) {
+            silenceStartTime = now;
+          }
+        } else {
+          silenceStartTime = null;
+        }
+
+        const silenceElapsed = silenceStartTime !== null ? (now - silenceStartTime) : 0;
+
+        if (elapsed >= CONFIG.maxRecordMs) {
+          stoppedBySilence = false;
+          activeSpeechMs = elapsed;
+          finishRecording();
+        } else if (silenceElapsed >= CONFIG.silenceStopMs) {
+          stoppedBySilence = true;
+          activeSpeechMs = silenceStartTime - recordingStartTime;
+          finishRecording();
+        }
+      }
+
+      rafId = requestAnimationFrame(monitorLoop);
+    }
+
+    /* =========================================================================
+       Recording Capture
+       ========================================================================= */
+    function getSupportedMimeType() {
+      const candidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4'
+      ];
+      for (const type of candidates) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(type)) {
+          return type;
+        }
+      }
+      return '';
+    }
+
+    function beginRecording(now) {
+      recordedChunks = [];
+      recordingStartTime = now;
+      silenceStartTime = null;
+      activeSpeechMs = 0;
+      stoppedBySilence = false;
+
+      const mimeType = getSupportedMimeType();
+      const options = mimeType ? { mimeType } : undefined;
+
+      try {
+        mediaRecorder = new MediaRecorder(mediaStream, options);
+      } catch (err) {
+        log(`Recorder error: ${err.message}`);
+        return;
+      }
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunks.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = handleRecordingComplete;
+      mediaRecorder.start();
+
+      setState('RECORDING');
+      log('Voice detected. Recording...');
+    }
+
+    function finishRecording() {
+      setState('MIXING');
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    async function handleRecordingComplete() {
+      if (appState === 'IDLE') return;
+
+      // Discard accidental brief noises (claps, bumps, footsteps)
+      if (activeSpeechMs < CONFIG.minRecordMs) {
+        log(`Ignored short noise (${(activeSpeechMs / 1000).toFixed(2)}s).`);
+        setState('LISTENING');
+        return;
+      }
+
+      try {
+        const blob = new Blob(recordedChunks, {
+          type: mediaRecorder.mimeType || 'audio/webm'
+        });
+        const arrayBuffer = await blob.arrayBuffer();
+        const voiceBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+        mixAndPlay(voiceBuffer);
+      } catch (err) {
+        log(`Audio decode failed: ${err.message}`);
+        setState('LISTENING');
+      }
+    }
+
+    /* =========================================================================
+       Mixing & Playback (Option A: Playback duration follows voice duration)
+       ========================================================================= */
+    async function mixAndPlay(voiceBuffer) {
+      if (appState === 'IDLE' || !audioCtx) return;
+
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      const track = pickRandomTrack();
+      lastTrackInfo.textContent = `Last Track: ${track.name}`;
+
+      // Trim trailing silence captured while waiting for the 1.5s stop window
+      const trimmedVoiceSec = stoppedBySilence
+        ? Math.min(voiceBuffer.duration, (activeSpeechMs / 1000) + 0.35)
+        : voiceBuffer.duration;
+      const playableVoiceSec = Math.max(0.5, trimmedVoiceSec);
+
+      const introSec = CONFIG.musicIntroSec;
+      const tailSec = CONFIG.musicTailSec;
+      const totalSec = introSec + playableVoiceSec + tailSec;
+
+      const voiceVol = Number(voiceVolSlider.value) / 100;
+      const musicVol = Number(musicVolSlider.value) / 100;
+
+      const t0 = audioCtx.currentTime + 0.05;
+
+      // --- 1. Background Music Chain (with smooth fade-in & fade-out) ---
+      const bgSource = audioCtx.createBufferSource();
+      bgSource.buffer = track.buffer;
+      bgSource.loop = true; // Loop seamlessly if track is shorter than total playback
+
+      const bgGain = audioCtx.createGain();
+      bgGain.gain.setValueAtTime(0.0001, t0);
+      bgGain.gain.linearRampToValueAtTime(Math.max(0.0001, musicVol), t0 + introSec);
+      bgGain.gain.setValueAtTime(Math.max(0.0001, musicVol), t0 + introSec + playableVoiceSec);
+      bgGain.gain.linearRampToValueAtTime(0.0001, t0 + totalSec);
+
+      bgSource.connect(bgGain);
+      bgGain.connect(audioCtx.destination);
+
+      // --- 2. Voice Chain (Bandpass filter + gentle fade-in/out) ---
+      const voiceSource = audioCtx.createBufferSource();
+      voiceSource.buffer = voiceBuffer;
+
+      const highpass = audioCtx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = CONFIG.voiceHighpassHz;
+      highpass.Q.value = 0.7;
+
+      const lowpass = audioCtx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = CONFIG.voiceLowpassHz;
+      lowpass.Q.value = 0.7;
+
+      const voiceGain = audioCtx.createGain();
+      const vStart = t0 + introSec;
+      const vEnd = vStart + playableVoiceSec;
+      const vFadeIn = Math.min(0.15, playableVoiceSec * 0.25);
+      const vFadeOut = Math.min(0.25, playableVoiceSec * 0.35);
+
+      voiceGain.gain.setValueAtTime(0.0001, vStart);
+      voiceGain.gain.linearRampToValueAtTime(Math.max(0.0001, voiceVol), vStart + vFadeIn);
+      voiceGain.gain.setValueAtTime(Math.max(0.0001, voiceVol), vEnd - vFadeOut);
+      voiceGain.gain.linearRampToValueAtTime(0.0001, vEnd);
+
+      voiceSource.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(voiceGain);
+      voiceGain.connect(audioCtx.destination);
+
+      // --- 3. Schedule Start & Stop ---
+      activeSources = [bgSource, voiceSource];
+      bgSource.start(t0);
+      bgSource.stop(t0 + totalSec + 0.05);
+      voiceSource.start(vStart, 0, playableVoiceSec);
+
+      setState('PLAYING');
+      log(`Playing mix with ${track.name} (voice: ${playableVoiceSec.toFixed(1)}s, total: ${totalSec.toFixed(1)}s).`);
+
+      // Enter cooldown after playback completes to avoid picking up room echo
+      playbackTimer = setTimeout(() => {
+        if (appState === 'IDLE') return;
+        activeSources = [];
+        setState('COOLDOWN');
+        log(`Cooldown (${CONFIG.cooldownMs / 1000}s)...`);
+
+        cooldownTimer = setTimeout(() => {
+          if (appState === 'IDLE') return;
+          setState('LISTENING');
+          log('Ready. Listening for next visitor...');
+        }, CONFIG.cooldownMs);
+      }, (totalSec + 0.1) * 1000);
+    }
+  </script>
+</body>
+</html>
