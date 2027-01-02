@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Interactive Sound Installation - MVP</title>
+  <title>Interactive Sound Installation - v2 FX</title>
   <style>
     :root {
       --bg: #0d0f12;
       --panel: #171a21;
+      --panel-elevated: #1e222c;
       --border: #2a2f3a;
       --text: #e6e9ef;
       --muted: #8b94a5;
@@ -52,7 +53,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     h1 {
@@ -62,7 +69,7 @@
     }
 
     .badge {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
       padding: 5px 10px;
       border-radius: 999px;
@@ -75,6 +82,17 @@
     .badge.recording { background: rgba(239, 68, 68, 0.22); color: var(--recording); }
     .badge.playing   { background: rgba(34, 197, 94, 0.2);  color: var(--playing); }
     .badge.cooldown  { background: rgba(245, 158, 11, 0.2); color: var(--cooldown); }
+
+    .btn-icon {
+      border: 1px solid var(--border);
+      background: #222733;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
     .btn-primary {
       width: 100%;
@@ -99,7 +117,6 @@
       cursor: not-allowed;
     }
 
-    /* Live input level meter with threshold markers */
     .meter-header {
       display: flex;
       justify-content: space-between;
@@ -143,7 +160,6 @@
       margin-top: 6px;
     }
 
-    /* Control sliders */
     .control-group {
       margin-bottom: 14px;
     }
@@ -177,6 +193,7 @@
       font-size: 0.8rem;
       color: var(--muted);
       margin-top: 8px;
+      gap: 8px;
     }
 
     .log-box {
@@ -191,6 +208,159 @@
       overflow-y: auto;
       line-height: 1.5;
     }
+
+    /* Pop-up FX Tuning Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 10, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--panel-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .btn-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .segmented.tabs {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .seg-btn {
+      padding: 8px 6px;
+      border: 1px solid var(--border);
+      background: #13161d;
+      color: var(--muted);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .seg-btn.active {
+      background: rgba(79, 156, 249, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .preset-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #12151c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.4;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      padding: 4px 0;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-replay {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 9px;
+      background: var(--playing);
+      color: #051b0d;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-replay:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .secondary-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      padding: 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #151922;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hint-text {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
@@ -198,8 +368,11 @@
     <!-- Header & Main Control -->
     <div class="card">
       <div class="header" style="margin-bottom: 14px;">
-        <h1>Sound Installation MVP</h1>
-        <span id="stateBadge" class="badge">IDLE</span>
+        <h1>Sound Installation</h1>
+        <div class="header-actions">
+          <button id="openFxBtn" class="btn-icon">FX Tuning</button>
+          <span id="stateBadge" class="badge">IDLE</span>
+        </div>
       </div>
       <button id="toggleBtn" class="btn-primary">Start Installation</button>
       <div class="meta-row">
@@ -225,7 +398,7 @@
       </div>
     </div>
 
-    <!-- Tuning Controls -->
+    <!-- Core VAD & Mix Balance Controls -->
     <div class="card">
       <div class="control-group">
         <div class="control-label">
@@ -264,32 +437,235 @@
     <div class="card">
       <div class="meter-header" style="margin-bottom: 6px;">
         <span>Activity Log</span>
-        <span id="lastTrackInfo">Last Track: -</span>
+        <span id="lastMixInfo">Last Mix: -</span>
       </div>
       <div id="logBox" class="log-box">Ready. Tap "Start Installation" to begin.</div>
     </div>
   </div>
 
+  <!-- Pop-up FX Tuning Modal -->
+  <div id="fxModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>Vocal FX Tuning Panel</h2>
+        <button id="closeFxBtn" class="btn-close" aria-label="Close">&times;</button>
+      </div>
+
+      <div>
+        <div class="control-label" style="margin-bottom: 6px;">
+          <span>FX Selection Mode</span>
+          <span id="fxModeLabel">Random (A/B/C)</span>
+        </div>
+        <div class="segmented" id="fxModeButtons">
+          <button class="seg-btn active" data-mode="RANDOM">Random</button>
+          <button class="seg-btn" data-mode="A">Only A</button>
+          <button class="seg-btn" data-mode="B">Only B</button>
+          <button class="seg-btn" data-mode="C">Only C</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="control-label" style="margin-bottom: 6px;">
+          <span>Edit Preset Parameters</span>
+          <span id="activeTabLabel">Preset A</span>
+        </div>
+        <div class="segmented tabs" id="presetTabButtons">
+          <button class="seg-btn active" data-tab="A">A. Spatial</button>
+          <button class="seg-btn" data-tab="B">B. Musical</button>
+          <button class="seg-btn" data-tab="C">C. Abstract</button>
+        </div>
+      </div>
+
+      <div id="presetDesc" class="preset-desc"></div>
+
+      <!-- Delay Control (Fixed ms OR BPM-synced 1/8 note) -->
+      <div class="control-group" id="delayMsGroup">
+        <div class="control-label">
+          <span>Delay Time</span>
+          <span id="fxDelayMsVal">400 ms</span>
+        </div>
+        <input id="fxDelayMs" type="range" min="0" max="1000" step="10" value="400" />
+      </div>
+
+      <div class="control-group" id="bpmSyncGroup" style="display: none;">
+        <div class="control-label">
+          <span>BPM Sync (1/8 Note Delay)</span>
+          <span id="fxBpmVal">Auto (Track BPM)</span>
+        </div>
+        <input id="fxBpmOverride" type="range" min="0" max="180" step="1" value="0" />
+        <div id="bpmCalcHint" class="hint-text">0 = auto-use current track BPM. Slide right to test custom BPM.</div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Delay Feedback</span>
+          <span id="fxFeedbackVal">40%</span>
+        </div>
+        <input id="fxFeedback" type="range" min="0" max="85" step="1" value="40" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Reverb Decay</span>
+          <span id="fxReverbDecayVal">2.5 s</span>
+        </div>
+        <input id="fxReverbDecay" type="range" min="0.3" max="5.0" step="0.1" value="2.5" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Reverb Dry/Wet</span>
+          <span id="fxReverbWetVal">35%</span>
+        </div>
+        <input id="fxReverbWet" type="range" min="0" max="100" step="1" value="35" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Pitch Shift (Time-Preserving)</span>
+          <span id="fxPitchVal">0 st</span>
+        </div>
+        <input id="fxPitch" type="range" min="-12" max="12" step="1" value="0" />
+      </div>
+
+      <div class="control-group">
+        <div class="toggle-row">
+          <span>Granular Texture (50-100 ms)</span>
+          <input id="fxGranularOn" type="checkbox" />
+        </div>
+        <div id="grainSizeWrap" style="margin-top: 8px;">
+          <div class="control-label">
+            <span>Grain Size</span>
+            <span id="fxGrainMsVal">75 ms</span>
+          </div>
+          <input id="fxGrainMs" type="range" min="50" max="100" step="5" value="75" />
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="replayBtn" class="btn-replay" disabled>Replay Last Voice with Current Settings</button>
+        <div class="secondary-actions">
+          <button id="copyJsonBtn" class="btn-secondary">Copy FX JSON</button>
+          <button id="resetFxBtn" class="btn-secondary">Reset Defaults</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* =========================================================================
-       Configuration
-       Replace or add audio file paths here once final assets are delivered.
+       [UPDATED v2 - Track Metadata with BPM]
+       Each background track now includes a `bpm` field so Preset B (Musical Voice)
+       can automatically compute its 1/8-note delay time per track.
+       Replace URLs and BPM values once final audio files are delivered.
        ========================================================================= */
     const CONFIG = {
-      audioFiles: [
-        './audio/1.mp3',
-        './audio/2.mp3',
-        './audio/3.mp3'
+      tracks: [
+        { url: './audio/1.mp3', bpm: 100 },
+        { url: './audio/2.mp3', bpm: 100 },
+        { url: './audio/3.mp3', bpm: 100 }
       ],
       minRecordMs: 1000,      // Discard accidental sounds shorter than 1.0s
-      maxRecordMs: 10000,     // Force stop recording at 10.0s
+      maxRecordMs: 30000,     // Force stop recording at 30.0s
       silenceStopMs: 1500,    // Stop recording after 1.5s below stop threshold
       musicIntroSec: 1.5,     // Background music fade-in before voice enters
-      musicTailSec: 2.0,      // Background music fade-out after voice ends
+      musicTailSec: 2.0,      // Minimum music fade-out after voice ends
       cooldownMs: 2000,       // Wait 2.0s after playback to prevent self-triggering
       voiceHighpassHz: 150,   // Remove low-end rumble and room hum
-      voiceLowpassHz: 4000    // Soften harsh sibilance to blend into music
+      voiceLowpassHz: 4000,   // Soften harsh sibilance to blend into music
+      delaySendLevel: 0.55    // Audible return level of the delay taps
     };
+
+    /* =========================================================================
+       [NEW v2 - Vocal FX Presets (A / B / C) & LocalStorage Persistence]
+       Initial first-round audition parameters for Spatial Echo, Musical Voice,
+       and Abstract Voice. Tweaks made in the modal persist across page reloads.
+       ========================================================================= */
+    const FX_STORAGE_KEY = 'sound_installation_fx_v2';
+
+    const DEFAULT_FX_PRESETS = {
+      A: {
+        id: 'A',
+        name: 'A. Spatial Echo',
+        description: 'Preserves original voice with infinite-mirror spatial echoes.',
+        syncBpm: false,
+        bpmOverride: 0,
+        delayMs: 400,
+        feedback: 40,       // %
+        reverbDecay: 2.5,   // seconds
+        reverbWet: 35,      // %
+        pitchSemitones: 0,
+        granularEnabled: false,
+        grainMs: 75
+      },
+      B: {
+        id: 'B',
+        name: 'B. Musical Voice',
+        description: 'Syncs 1/8-note delay to music BPM and shifts voice +7 semitones.',
+        syncBpm: true,
+        bpmOverride: 0,     // 0 = auto-use current track BPM
+        delayMs: 250,       // fallback only
+        feedback: 25,       // %
+        reverbDecay: 1.0,   // seconds
+        reverbWet: 20,      // %
+        pitchSemitones: 7,
+        granularEnabled: false,
+        grainMs: 75
+      },
+      C: {
+        id: 'C',
+        name: 'C. Abstract Voice',
+        description: 'Transforms voice into dark abstract electronic texture (-12 st + granular).',
+        syncBpm: false,
+        bpmOverride: 0,
+        delayMs: 100,
+        feedback: 20,       // %
+        reverbDecay: 3.0,   // seconds
+        reverbWet: 45,      // %
+        pitchSemitones: -12,
+        granularEnabled: true,
+        grainMs: 75
+      }
+    };
+
+    function cloneDefaultPresets() {
+      return JSON.parse(JSON.stringify(DEFAULT_FX_PRESETS));
+    }
+
+    function loadFxState() {
+      try {
+        const raw = localStorage.getItem(FX_STORAGE_KEY);
+        if (!raw) return { mode: 'RANDOM', presets: cloneDefaultPresets() };
+        const parsed = JSON.parse(raw);
+        const merged = cloneDefaultPresets();
+        ['A', 'B', 'C'].forEach((k) => {
+          if (parsed.presets && parsed.presets[k]) {
+            merged[k] = { ...merged[k], ...parsed.presets[k] };
+          }
+        });
+        return {
+          mode: ['RANDOM', 'A', 'B', 'C'].includes(parsed.mode) ? parsed.mode : 'RANDOM',
+          presets: merged
+        };
+      } catch (_) {
+        return { mode: 'RANDOM', presets: cloneDefaultPresets() };
+      }
+    }
+
+    function saveFxState() {
+      try {
+        localStorage.setItem(FX_STORAGE_KEY, JSON.stringify({
+          mode: fxSelectionMode,
+          presets: fxPresets
+        }));
+      } catch (_) {}
+    }
+
+    const initialFx = loadFxState();
+    let fxSelectionMode = initialFx.mode; // 'RANDOM' | 'A' | 'B' | 'C'
+    let fxPresets = initialFx.presets;
+    let activeEditTab = 'A';
+    let lastPresetId = null;
 
     /* =========================================================================
        Application State
@@ -301,7 +677,7 @@
     let timeData = null;
     let rafId = null;
 
-    let loadedTracks = []; // Array of { name: string, buffer: AudioBuffer }
+    let loadedTracks = []; // Array of { name: string, bpm: number, buffer: AudioBuffer }
     let lastTrackIndex = -1;
 
     let mediaRecorder = null;
@@ -311,7 +687,13 @@
     let activeSpeechMs = 0;
     let stoppedBySilence = false;
 
+    // [NEW v2 - Playback Master Bus & Last-Recording Cache for Instant Replay]
     let activeSources = [];
+    let activePlaybackMaster = null; // Allows instant clean cutoff of reverb/delay tails
+    let lastVoiceBuffer = null;
+    let lastPlayableVoiceSec = 0;
+    let lastPlayedTrack = null;
+
     let playbackTimer = null;
     let cooldownTimer = null;
     let wakeLock = null;
@@ -328,7 +710,7 @@
     const startMarker = document.getElementById('startMarker');
     const stopMarker = document.getElementById('stopMarker');
     const logBox = document.getElementById('logBox');
-    const lastTrackInfo = document.getElementById('lastTrackInfo');
+    const lastMixInfo = document.getElementById('lastMixInfo');
 
     const startThreshSlider = document.getElementById('startThresh');
     const stopThreshSlider = document.getElementById('stopThresh');
@@ -340,16 +722,47 @@
     const voiceVolVal = document.getElementById('voiceVolVal');
     const musicVolVal = document.getElementById('musicVolVal');
 
+    // FX Modal Elements
+    const fxModal = document.getElementById('fxModal');
+    const openFxBtn = document.getElementById('openFxBtn');
+    const closeFxBtn = document.getElementById('closeFxBtn');
+    const fxModeLabel = document.getElementById('fxModeLabel');
+    const activeTabLabel = document.getElementById('activeTabLabel');
+    const presetDesc = document.getElementById('presetDesc');
+    const delayMsGroup = document.getElementById('delayMsGroup');
+    const bpmSyncGroup = document.getElementById('bpmSyncGroup');
+    const bpmCalcHint = document.getElementById('bpmCalcHint');
+
+    const fxDelayMs = document.getElementById('fxDelayMs');
+    const fxDelayMsVal = document.getElementById('fxDelayMsVal');
+    const fxBpmOverride = document.getElementById('fxBpmOverride');
+    const fxBpmVal = document.getElementById('fxBpmVal');
+    const fxFeedback = document.getElementById('fxFeedback');
+    const fxFeedbackVal = document.getElementById('fxFeedbackVal');
+    const fxReverbDecay = document.getElementById('fxReverbDecay');
+    const fxReverbDecayVal = document.getElementById('fxReverbDecayVal');
+    const fxReverbWet = document.getElementById('fxReverbWet');
+    const fxReverbWetVal = document.getElementById('fxReverbWetVal');
+    const fxPitch = document.getElementById('fxPitch');
+    const fxPitchVal = document.getElementById('fxPitchVal');
+    const fxGranularOn = document.getElementById('fxGranularOn');
+    const grainSizeWrap = document.getElementById('grainSizeWrap');
+    const fxGrainMs = document.getElementById('fxGrainMs');
+    const fxGrainMsVal = document.getElementById('fxGrainMsVal');
+
+    const replayBtn = document.getElementById('replayBtn');
+    const copyJsonBtn = document.getElementById('copyJsonBtn');
+    const resetFxBtn = document.getElementById('resetFxBtn');
+
     /* =========================================================================
-       UI Helpers
+       UI Helpers & Modal Binding
        ========================================================================= */
     function log(message) {
       const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
       const line = document.createElement('div');
       line.textContent = `[${time}] ${message}`;
       logBox.prepend(line);
-      // Keep log concise for long-running sessions
-      while (logBox.children.length > 30) {
+      while (logBox.children.length > 35) {
         logBox.removeChild(logBox.lastChild);
       }
     }
@@ -358,10 +771,14 @@
       appState = nextState;
       stateBadge.textContent = nextState;
       stateBadge.className = 'badge ' + nextState.toLowerCase();
+      updateReplayButton();
+    }
+
+    function updateReplayButton() {
+      replayBtn.disabled = (appState === 'IDLE' || !lastVoiceBuffer);
     }
 
     function syncSliders() {
-      // Ensure stop threshold never exceeds start threshold
       let startVal = Number(startThreshSlider.value);
       let stopVal = Number(stopThreshSlider.value);
       if (stopVal >= startVal) {
@@ -384,8 +801,157 @@
     musicVolSlider.addEventListener('input', syncSliders);
     syncSliders();
 
+    function renderFxModal() {
+      // Sync mode buttons
+      document.querySelectorAll('#fxModeButtons .seg-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === fxSelectionMode);
+      });
+      fxModeLabel.textContent = fxSelectionMode === 'RANDOM'
+        ? 'Random (A/B/C)'
+        : `Locked: Preset ${fxSelectionMode}`;
+
+      // Sync preset tabs
+      document.querySelectorAll('#presetTabButtons .seg-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === activeEditTab);
+      });
+
+      const p = fxPresets[activeEditTab];
+      activeTabLabel.textContent = p.name;
+      presetDesc.textContent = p.description;
+
+      // Show BPM sync UI for Preset B, direct ms slider for A and C
+      delayMsGroup.style.display = p.syncBpm ? 'none' : 'block';
+      bpmSyncGroup.style.display = p.syncBpm ? 'block' : 'none';
+
+      fxDelayMs.value = p.delayMs;
+      fxDelayMsVal.textContent = `${p.delayMs} ms`;
+
+      fxBpmOverride.value = p.bpmOverride;
+      if (p.bpmOverride > 0) {
+        const eighthMs = Math.round(60000 / (p.bpmOverride * 2));
+        fxBpmVal.textContent = `${p.bpmOverride} BPM -> ${eighthMs} ms`;
+        bpmCalcHint.textContent = 'Using manual test BPM override (set to 0 to use track BPM).';
+      } else {
+        const refBpm = lastPlayedTrack ? lastPlayedTrack.bpm : CONFIG.tracks[0].bpm;
+        const eighthMs = Math.round(60000 / (refBpm * 2));
+        fxBpmVal.textContent = `Auto (${refBpm} BPM -> ${eighthMs} ms)`;
+        bpmCalcHint.textContent = '0 = auto-use current track BPM. Slide right to test custom BPM.';
+      }
+
+      fxFeedback.value = p.feedback;
+      fxFeedbackVal.textContent = `${p.feedback}%`;
+
+      fxReverbDecay.value = p.reverbDecay;
+      fxReverbDecayVal.textContent = `${Number(p.reverbDecay).toFixed(1)} s`;
+
+      fxReverbWet.value = p.reverbWet;
+      fxReverbWetVal.textContent = `${p.reverbWet}%`;
+
+      fxPitch.value = p.pitchSemitones;
+      fxPitchVal.textContent = `${p.pitchSemitones > 0 ? '+' : ''}${p.pitchSemitones} st`;
+
+      fxGranularOn.checked = p.granularEnabled;
+      grainSizeWrap.style.opacity = p.granularEnabled ? '1' : '0.45';
+      fxGrainMs.disabled = !p.granularEnabled;
+      fxGrainMs.value = p.grainMs;
+      fxGrainMsVal.textContent = `${p.grainMs} ms`;
+
+      updateReplayButton();
+    }
+
+    openFxBtn.addEventListener('click', () => {
+      renderFxModal();
+      fxModal.classList.add('open');
+      fxModal.setAttribute('aria-hidden', 'false');
+    });
+
+    function closeFxModal() {
+      fxModal.classList.remove('open');
+      fxModal.setAttribute('aria-hidden', 'true');
+    }
+
+    closeFxBtn.addEventListener('click', closeFxModal);
+    fxModal.addEventListener('click', (e) => {
+      if (e.target === fxModal) closeFxModal();
+    });
+
+    document.querySelectorAll('#fxModeButtons .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fxSelectionMode = btn.dataset.mode;
+        if (fxSelectionMode !== 'RANDOM') {
+          activeEditTab = fxSelectionMode;
+        }
+        saveFxState();
+        renderFxModal();
+      });
+    });
+
+    document.querySelectorAll('#presetTabButtons .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeEditTab = btn.dataset.tab;
+        renderFxModal();
+      });
+    });
+
+    function bindFxControl(el, key, parseFn) {
+      el.addEventListener('input', () => {
+        fxPresets[activeEditTab][key] = parseFn(el);
+        saveFxState();
+        renderFxModal();
+      });
+    }
+
+    bindFxControl(fxDelayMs, 'delayMs', (el) => Number(el.value));
+    bindFxControl(fxBpmOverride, 'bpmOverride', (el) => Number(el.value));
+    bindFxControl(fxFeedback, 'feedback', (el) => Number(el.value));
+    bindFxControl(fxReverbDecay, 'reverbDecay', (el) => Number(el.value));
+    bindFxControl(fxReverbWet, 'reverbWet', (el) => Number(el.value));
+    bindFxControl(fxPitch, 'pitchSemitones', (el) => Number(el.value));
+    bindFxControl(fxGrainMs, 'grainMs', (el) => Number(el.value));
+
+    fxGranularOn.addEventListener('change', () => {
+      fxPresets[activeEditTab].granularEnabled = fxGranularOn.checked;
+      saveFxState();
+      renderFxModal();
+    });
+
+    copyJsonBtn.addEventListener('click', async () => {
+      const jsonText = JSON.stringify(fxPresets, null, 2);
+      try {
+        await navigator.clipboard.writeText(jsonText);
+        log('FX presets JSON copied to clipboard.');
+        copyJsonBtn.textContent = 'Copied!';
+        setTimeout(() => { copyJsonBtn.textContent = 'Copy FX JSON'; }, 1500);
+      } catch (_) {
+        window.prompt('Copy FX presets JSON:', jsonText);
+      }
+    });
+
+    resetFxBtn.addEventListener('click', () => {
+      fxPresets = cloneDefaultPresets();
+      fxSelectionMode = 'RANDOM';
+      saveFxState();
+      renderFxModal();
+      log('FX presets reset to defaults.');
+    });
+
     /* =========================================================================
-       Screen Wake Lock (Prevents Android from sleeping during exhibition)
+       [NEW v2 - Replay Last Voice Trigger]
+       Lets you audition parameter tweaks immediately without speaking again.
+       Uses the currently edited preset tab if locked, or follows FX mode.
+       ========================================================================= */
+    replayBtn.addEventListener('click', () => {
+      if (appState === 'IDLE' || !lastVoiceBuffer) return;
+      const presetForReplay = fxSelectionMode === 'RANDOM'
+        ? fxPresets[activeEditTab]
+        : fxPresets[fxSelectionMode];
+      const trackForReplay = lastPlayedTrack || pickRandomTrack();
+      log(`Replaying last voice with ${presetForReplay.name}...`);
+      mixAndPlay(lastVoiceBuffer, lastPlayableVoiceSec, trackForReplay, presetForReplay);
+    });
+
+    /* =========================================================================
+       Screen Wake Lock
        ========================================================================= */
     async function requestWakeLock() {
       if (!('wakeLock' in navigator)) {
@@ -406,9 +972,7 @@
 
     async function releaseWakeLock() {
       if (wakeLock) {
-        try {
-          await wakeLock.release();
-        } catch (_) {}
+        try { await wakeLock.release(); } catch (_) {}
         wakeLock = null;
       }
       wakeStatus.textContent = 'Wake Lock: Off';
@@ -421,21 +985,27 @@
     });
 
     /* =========================================================================
-       Audio Asset Loader
+       [UPDATED v2 - Audio Asset Loader & Preset Picker]
+       Loads track buffers alongside their BPM metadata, and selects A/B/C
+       presets without repeating the same preset twice in a row.
        ========================================================================= */
     async function preloadBackgroundTracks() {
       tracksStatus.textContent = 'Tracks: Loading...';
       loadedTracks = [];
 
       const results = await Promise.allSettled(
-        CONFIG.audioFiles.map(async (url) => {
-          const response = await fetch(url);
+        CONFIG.tracks.map(async (trackCfg) => {
+          const response = await fetch(trackCfg.url);
           if (!response.ok) {
-            throw new Error(`HTTP ${response.status} for ${url}`);
+            throw new Error(`HTTP ${response.status} for ${trackCfg.url}`);
           }
           const arrayBuffer = await response.arrayBuffer();
           const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-          return { name: url.split('/').pop(), buffer: audioBuffer };
+          return {
+            name: trackCfg.url.split('/').pop(),
+            bpm: trackCfg.bpm,
+            buffer: audioBuffer
+          };
         })
       );
 
@@ -447,7 +1017,7 @@
         }
       });
 
-      tracksStatus.textContent = `Tracks: ${loadedTracks.length}/${CONFIG.audioFiles.length} ready`;
+      tracksStatus.textContent = `Tracks: ${loadedTracks.length}/${CONFIG.tracks.length} ready`;
 
       if (loadedTracks.length === 0) {
         throw new Error('No audio files could be loaded from ./audio/.');
@@ -469,6 +1039,132 @@
       return loadedTracks[nextIndex];
     }
 
+    // [NEW v2 - Random Non-Repeating Vocal FX Preset Picker]
+    function pickFxPreset() {
+      if (fxSelectionMode !== 'RANDOM') {
+        lastPresetId = fxSelectionMode;
+        return fxPresets[fxSelectionMode];
+      }
+      const keys = ['A', 'B', 'C'];
+      let nextKey;
+      do {
+        nextKey = keys[Math.floor(Math.random() * keys.length)];
+      } while (nextKey === lastPresetId);
+
+      lastPresetId = nextKey;
+      return fxPresets[nextKey];
+    }
+
+    /* =========================================================================
+       [NEW v2 - Time-Preserving Pitch Shift & Granular Engine (Pure Web Audio)]
+       Processes the recorded voice buffer offline in ~10-25ms using 75%-overlap
+       Hann-windowed Overlap-Add (OLA):
+         - Preserves exact speech duration (never speeds up or slows down).
+         - Shifts pitch accurately by `semitones` (e.g., +7 st or -12 st).
+         - When `granularEnabled` is true, applies user grain size (50-100 ms)
+           plus stochastic grain-position jitter to create abstract texture.
+       ========================================================================= */
+    function processVoiceBuffer(ctx, sourceBuffer, playableSec, preset) {
+      const sr = sourceBuffer.sampleRate;
+      const totalSamples = Math.max(1, Math.min(sourceBuffer.length, Math.floor(playableSec * sr)));
+
+      // Mix down to mono first (cuts mobile CPU in half and feeds stereo reverb cleanly)
+      const monoInput = new Float32Array(totalSamples);
+      const numCh = sourceBuffer.numberOfChannels;
+      for (let ch = 0; ch < numCh; ch++) {
+        const data = sourceBuffer.getChannelData(ch);
+        for (let i = 0; i < totalSamples; i++) {
+          monoInput[i] += data[i] / numCh;
+        }
+      }
+
+      const needsPitch = preset.pitchSemitones !== 0;
+      const needsGranular = preset.granularEnabled;
+
+      // Fast path: bypass DSP completely when pitch=0 and granular=off (Preset A)
+      if (!needsPitch && !needsGranular) {
+        const directBuf = ctx.createBuffer(1, totalSamples, sr);
+        directBuf.copyToChannel(monoInput, 0);
+        return directBuf;
+      }
+
+      const pitchRatio = Math.pow(2, preset.pitchSemitones / 12);
+
+      // Clean ~44ms window for musical pitch shift; 50-100ms window for granular texture
+      const grainMs = needsGranular ? preset.grainMs : 44;
+      const grainSamples = Math.max(256, Math.floor((grainMs / 1000) * sr));
+      const hopSamples = Math.max(64, Math.floor(grainSamples / 4)); // 75% overlap
+
+      // Precompute Hann window (sums to exact constant 2.0 at 75% overlap)
+      const windowArr = new Float32Array(grainSamples);
+      const twoPiOverN = (2 * Math.PI) / (grainSamples - 1);
+      for (let i = 0; i < grainSamples; i++) {
+        windowArr[i] = 0.5 * (1 - Math.cos(twoPiOverN * i));
+      }
+
+      const output = new Float32Array(totalSamples);
+      const normGain = 0.5; // Compensates for 75% Hann overlap sum (= 2.0)
+
+      // Stochastic grain scatter amount when Granular mode is enabled
+      const jitterRadius = needsGranular ? Math.floor(grainSamples * 0.45) : 0;
+
+      for (let outPos = 0; outPos < totalSamples; outPos += hopSamples) {
+        const jitter = jitterRadius > 0
+          ? Math.floor((Math.random() * 2 - 1) * jitterRadius)
+          : 0;
+
+        // Center each pitch-scaled grain around the current timeline position
+        const readCenter = outPos + jitter;
+        const readSpan = grainSamples * pitchRatio;
+        const readStart = readCenter - (readSpan - grainSamples) * 0.5;
+
+        for (let i = 0; i < grainSamples; i++) {
+          const outIdx = outPos + i;
+          if (outIdx >= totalSamples) break;
+
+          const inPos = readStart + i * pitchRatio;
+          if (inPos < 0 || inPos >= totalSamples - 1) continue;
+
+          // Linear interpolation for smooth pitch resampling
+          const idx0 = Math.floor(inPos);
+          const frac = inPos - idx0;
+          const sample = monoInput[idx0] * (1 - frac) + monoInput[idx0 + 1] * frac;
+
+          output[outIdx] += sample * windowArr[i] * normGain;
+        }
+      }
+
+      const outBuffer = ctx.createBuffer(1, totalSamples, sr);
+      outBuffer.copyToChannel(output, 0);
+      return outBuffer;
+    }
+
+    /* =========================================================================
+       [NEW v2 - Algorithmic Stereo Reverb Impulse Response Generator]
+       Synthesizes a smooth, stereo exponential-decay impulse response for
+       Web Audio's native ConvolverNode based on the preset's `reverbDecay`.
+       ========================================================================= */
+    function createReverbImpulse(ctx, decaySec) {
+      const sr = ctx.sampleRate;
+      const clampedDecay = Math.max(0.2, Math.min(6.0, decaySec));
+      const length = Math.floor(sr * clampedDecay);
+      const impulse = ctx.createBuffer(2, length, sr);
+
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        let lpState = 0; // Gentle one-pole lowpass softens metallic reverb highs
+        for (let i = 0; i < length; i++) {
+          const t = i / length;
+          // Exponential tail with slight early-reflection attack smoothness
+          const env = Math.pow(1 - t, 2.6) * Math.min(1, i / (sr * 0.012));
+          const white = Math.random() * 2 - 1;
+          lpState = lpState * 0.55 + white * 0.45;
+          data[i] = lpState * env;
+        }
+      }
+      return impulse;
+    }
+
     /* =========================================================================
        Start & Stop Lifecycle
        ========================================================================= */
@@ -480,6 +1176,22 @@
       }
     });
 
+    function clearActivePlayback() {
+      clearTimeout(playbackTimer);
+      clearTimeout(cooldownTimer);
+
+      activeSources.forEach((src) => {
+        try { src.stop(); } catch (_) {}
+      });
+      activeSources = [];
+
+      // Disconnect master bus immediately so reverb/delay tails stop cleanly
+      if (activePlaybackMaster) {
+        try { activePlaybackMaster.disconnect(); } catch (_) {}
+        activePlaybackMaster = null;
+      }
+    }
+
     async function startInstallation() {
       toggleBtn.disabled = true;
       try {
@@ -489,7 +1201,6 @@
 
         await preloadBackgroundTracks();
 
-        // Disable autoGainControl so VAD thresholds remain predictable
         mediaStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: false,
@@ -525,16 +1236,8 @@
         cancelAnimationFrame(rafId);
         rafId = null;
       }
-      clearTimeout(playbackTimer);
-      clearTimeout(cooldownTimer);
+      clearActivePlayback();
 
-      // Stop any active playback sources
-      activeSources.forEach((src) => {
-        try { src.stop(); } catch (_) {}
-      });
-      activeSources = [];
-
-      // Stop active recorder without triggering playback
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.onstop = null;
         try { mediaRecorder.stop(); } catch (_) {}
@@ -570,7 +1273,6 @@
         sumSquares += timeData[i] * timeData[i];
       }
       const rms = Math.sqrt(sumSquares / timeData.length);
-      // Square-root curve maps speech dynamics cleanly onto a 0-100 scale
       return Math.min(100, Math.round(Math.sqrt(rms) * 120));
     }
 
@@ -673,7 +1375,6 @@
     async function handleRecordingComplete() {
       if (appState === 'IDLE') return;
 
-      // Discard accidental brief noises (claps, bumps, footsteps)
       if (activeSpeechMs < CONFIG.minRecordMs) {
         log(`Ignored short noise (${(activeSpeechMs / 1000).toFixed(2)}s).`);
         setState('LISTENING');
@@ -687,7 +1388,19 @@
         const arrayBuffer = await blob.arrayBuffer();
         const voiceBuffer = await audioCtx.decodeAudioData(arrayBuffer);
 
-        mixAndPlay(voiceBuffer);
+        const trimmedVoiceSec = stoppedBySilence
+          ? Math.min(voiceBuffer.duration, (activeSpeechMs / 1000) + 0.35)
+          : voiceBuffer.duration;
+        const playableVoiceSec = Math.max(0.5, trimmedVoiceSec);
+
+        // Cache latest recording so FX panel can replay it without re-speaking
+        lastVoiceBuffer = voiceBuffer;
+        lastPlayableVoiceSec = playableVoiceSec;
+        updateReplayButton();
+
+        const track = pickRandomTrack();
+        const preset = pickFxPreset();
+        mixAndPlay(voiceBuffer, playableVoiceSec, track, preset);
       } catch (err) {
         log(`Audio decode failed: ${err.message}`);
         setState('LISTENING');
@@ -695,26 +1408,46 @@
     }
 
     /* =========================================================================
-       Mixing & Playback (Option A: Playback duration follows voice duration)
+       [UPDATED v2 - Mixing & Vocal FX Signal Chain]
+       Signal path for voice:
+         1. Offline Pitch Shift & Granular Buffer Processing (`processVoiceBuffer`)
+         2. Bandpass Filter (150Hz - 4000Hz) + Fade-in/out Envelope
+         3. Delay Feedback Loop (fixed ms OR BPM-synced 1/8 note) with warm LP filter
+         4. Stereo Algorithmic Reverb (Dry/Wet parallel mix via ConvolverNode)
+         5. Dynamic tail extension so long reverb decays finish naturally
        ========================================================================= */
-    async function mixAndPlay(voiceBuffer) {
+    async function mixAndPlay(voiceBuffer, playableVoiceSec, track, preset) {
       if (appState === 'IDLE' || !audioCtx) return;
 
       if (audioCtx.state === 'suspended') {
         await audioCtx.resume();
       }
 
-      const track = pickRandomTrack();
-      lastTrackInfo.textContent = `Last Track: ${track.name}`;
+      clearActivePlayback();
 
-      // Trim trailing silence captured while waiting for the 1.5s stop window
-      const trimmedVoiceSec = stoppedBySilence
-        ? Math.min(voiceBuffer.duration, (activeSpeechMs / 1000) + 0.35)
-        : voiceBuffer.duration;
-      const playableVoiceSec = Math.max(0.5, trimmedVoiceSec);
+      lastPlayedTrack = track;
+      lastMixInfo.textContent = `${track.name} + ${preset.id}`;
 
+      // Resolve delay time (1/8 note BPM sync for Preset B, direct ms for A/C)
+      let effectiveDelayMs = preset.delayMs;
+      let bpmNote = '';
+      if (preset.syncBpm) {
+        const activeBpm = preset.bpmOverride > 0 ? preset.bpmOverride : track.bpm;
+        effectiveDelayMs = Math.round(60000 / (activeBpm * 2));
+        bpmNote = ` (${activeBpm} BPM 1/8)`;
+      }
+
+      // Apply time-preserving pitch shift and optional granular texture
+      const processedVoiceBuffer = processVoiceBuffer(
+        audioCtx,
+        voiceBuffer,
+        playableVoiceSec,
+        preset
+      );
+
+      // Extend tail automatically so long reverbs (e.g., 3.0s) ring out cleanly
       const introSec = CONFIG.musicIntroSec;
-      const tailSec = CONFIG.musicTailSec;
+      const tailSec = Math.max(CONFIG.musicTailSec, preset.reverbDecay + 0.5);
       const totalSec = introSec + playableVoiceSec + tailSec;
 
       const voiceVol = Number(voiceVolSlider.value) / 100;
@@ -722,10 +1455,16 @@
 
       const t0 = audioCtx.currentTime + 0.05;
 
-      // --- 1. Background Music Chain (with smooth fade-in & fade-out) ---
+      // Dedicated master bus for this playback session (enables instant clean stop)
+      const masterBus = audioCtx.createGain();
+      masterBus.gain.value = 1.0;
+      masterBus.connect(audioCtx.destination);
+      activePlaybackMaster = masterBus;
+
+      // --- 1. Background Music Chain ---
       const bgSource = audioCtx.createBufferSource();
       bgSource.buffer = track.buffer;
-      bgSource.loop = true; // Loop seamlessly if track is shorter than total playback
+      bgSource.loop = true;
 
       const bgGain = audioCtx.createGain();
       bgGain.gain.setValueAtTime(0.0001, t0);
@@ -734,11 +1473,11 @@
       bgGain.gain.linearRampToValueAtTime(0.0001, t0 + totalSec);
 
       bgSource.connect(bgGain);
-      bgGain.connect(audioCtx.destination);
+      bgGain.connect(masterBus);
 
-      // --- 2. Voice Chain (Bandpass filter + gentle fade-in/out) ---
+      // --- 2. Vocal Base Chain (Bandpass + Smooth Envelope) ---
       const voiceSource = audioCtx.createBufferSource();
-      voiceSource.buffer = voiceBuffer;
+      voiceSource.buffer = processedVoiceBuffer;
 
       const highpass = audioCtx.createBiquadFilter();
       highpass.type = 'highpass';
@@ -750,35 +1489,92 @@
       lowpass.frequency.value = CONFIG.voiceLowpassHz;
       lowpass.Q.value = 0.7;
 
-      const voiceGain = audioCtx.createGain();
+      const voiceEnv = audioCtx.createGain();
       const vStart = t0 + introSec;
       const vEnd = vStart + playableVoiceSec;
       const vFadeIn = Math.min(0.15, playableVoiceSec * 0.25);
       const vFadeOut = Math.min(0.25, playableVoiceSec * 0.35);
 
-      voiceGain.gain.setValueAtTime(0.0001, vStart);
-      voiceGain.gain.linearRampToValueAtTime(Math.max(0.0001, voiceVol), vStart + vFadeIn);
-      voiceGain.gain.setValueAtTime(Math.max(0.0001, voiceVol), vEnd - vFadeOut);
-      voiceGain.gain.linearRampToValueAtTime(0.0001, vEnd);
+      voiceEnv.gain.setValueAtTime(0.0001, vStart);
+      voiceEnv.gain.linearRampToValueAtTime(1.0, vStart + vFadeIn);
+      voiceEnv.gain.setValueAtTime(1.0, vEnd - vFadeOut);
+      voiceEnv.gain.linearRampToValueAtTime(0.0001, vEnd);
 
       voiceSource.connect(highpass);
       highpass.connect(lowpass);
-      lowpass.connect(voiceGain);
-      voiceGain.connect(audioCtx.destination);
+      lowpass.connect(voiceEnv);
 
-      // --- 3. Schedule Start & Stop ---
+      // --- 3. [NEW v2] Delay Feedback Loop ---
+      const postDelayMix = audioCtx.createGain();
+      voiceEnv.connect(postDelayMix); // Dry direct signal
+
+      if (effectiveDelayMs > 0) {
+        const delayNode = audioCtx.createDelay(2.0);
+        delayNode.delayTime.value = Math.min(1.9, effectiveDelayMs / 1000);
+
+        // Warm filter inside feedback loop prevents harsh ringing echoes
+        const fbFilter = audioCtx.createBiquadFilter();
+        fbFilter.type = 'lowpass';
+        fbFilter.frequency.value = 3200;
+
+        const feedbackGain = audioCtx.createGain();
+        feedbackGain.gain.value = Math.min(0.85, preset.feedback / 100);
+
+        const delayReturn = audioCtx.createGain();
+        delayReturn.gain.value = CONFIG.delaySendLevel;
+
+        voiceEnv.connect(delayNode);
+        delayNode.connect(fbFilter);
+        fbFilter.connect(feedbackGain);
+        feedbackGain.connect(delayNode);
+        delayNode.connect(delayReturn);
+        delayReturn.connect(postDelayMix);
+      }
+
+      // --- 4. [NEW v2] Stereo Algorithmic Reverb (Dry / Wet Split) ---
+      const wetRatio = Math.max(0, Math.min(1, preset.reverbWet / 100));
+      const voiceOutputGain = audioCtx.createGain();
+      voiceOutputGain.gain.value = voiceVol;
+
+      const reverbDryGain = audioCtx.createGain();
+      reverbDryGain.gain.value = 1 - wetRatio;
+      postDelayMix.connect(reverbDryGain);
+      reverbDryGain.connect(voiceOutputGain);
+
+      if (wetRatio > 0) {
+        const convolver = audioCtx.createConvolver();
+        convolver.buffer = createReverbImpulse(audioCtx, preset.reverbDecay);
+
+        const reverbWetGain = audioCtx.createGain();
+        reverbWetGain.gain.value = wetRatio;
+
+        postDelayMix.connect(convolver);
+        convolver.connect(reverbWetGain);
+        reverbWetGain.connect(voiceOutputGain);
+      }
+
+      voiceOutputGain.connect(masterBus);
+
+      // --- 5. Schedule Start & Stop ---
       activeSources = [bgSource, voiceSource];
       bgSource.start(t0);
       bgSource.stop(t0 + totalSec + 0.05);
-      voiceSource.start(vStart, 0, playableVoiceSec);
+      voiceSource.start(vStart);
 
       setState('PLAYING');
-      log(`Playing mix with ${track.name} (voice: ${playableVoiceSec.toFixed(1)}s, total: ${totalSec.toFixed(1)}s).`);
+      log(
+        `Playing ${track.name} + ${preset.name} | ` +
+        `Delay ${effectiveDelayMs}ms${bpmNote}, Pitch ${preset.pitchSemitones}st` +
+        (preset.granularEnabled ? `, Grain ${preset.grainMs}ms` : '')
+      );
 
-      // Enter cooldown after playback completes to avoid picking up room echo
+      if (fxModal.classList.contains('open')) {
+        renderFxModal();
+      }
+
       playbackTimer = setTimeout(() => {
         if (appState === 'IDLE') return;
-        activeSources = [];
+        clearActivePlayback();
         setState('COOLDOWN');
         log(`Cooldown (${CONFIG.cooldownMs / 1000}s)...`);
 
